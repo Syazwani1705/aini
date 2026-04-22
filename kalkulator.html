@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Pastel Lucu</title>
+    <style>
+        @import url('https://googleapis.com');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #fce4ec;
+            background-image: radial-gradient(#f8bbd0 1.5px, transparent 1.5px);
+            background-size: 25px 25px;
+            font-family: 'Varela Round', sans-serif;
+        }
+
+        /* Container Utama */
+        .container {
+            display: flex;
+            padding: 25px;
+            background: #fff9f0;
+            border-radius: 30px;
+            box-shadow: 0 15px 0 #e0d5c1, 0 25px 40px rgba(0,0,0,0.1);
+            border: 8px solid #ffffff;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 95vw;
+        }
+
+        .calculator { width: 320px; transition: width 0.4s ease; }
+        .scientific-mode .calculator { width: 500px; }
+
+        /* Layar Digital */
+        .display-container {
+            background: #e9edc9;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 4px solid #ccd5ae;
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+
+        #prev-op { 
+            color: #8a9a5b; 
+            font-size: 0.85rem; 
+            min-height: 1.2rem; 
+            text-align: right; 
+            font-family: 'Share Tech Mono', monospace;
+            opacity: 0.7;
+        }
+
+        #display {
+            width: 100%; 
+            background: none; 
+            border: none; 
+            color: #556b2f;
+            font-size: 2.2rem; 
+            text-align: right; 
+            outline: none;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .main-layout { display: flex; }
+
+        /* Panel Scientific */
+        .scientific-panel { 
+            display: none; 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 12px; 
+            margin-right: 15px;
+            border-right: 3px dashed #faedcd;
+            padding-right: 15px;
+            animation: fadeIn 0.5s ease;
+        }
+        .scientific-mode .scientific-panel { display: grid; }
+
+        /* Grid Tombol */
+        .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex-grow: 1; }
+
+        button {
+            height: 55px; 
+            border-radius: 18px; 
+            border: none;
+            background: #fefae0;
+            color: #6d6875; 
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer; 
+            box-shadow: 0 5px 0 #e9edc9;
+            transition: all 0.1s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+        }
+
+        /* Animasi Klik */
+        button:active { 
+            transform: translateY(4px) scale(0.95); 
+            box-shadow: 0 1px 0 #e9edc9; 
+        }
+
+        .operator { background: #faedcd; box-shadow: 0 5px 0 #e9d8a6; color: #b5838d; }
+        .clear { background: #ffb4a2; color: white; box-shadow: 0 5px 0 #e5989b; }
+        .equals { background: #b5e48c; color: #4a7c44; box-shadow: 0 5px 0 #99d98c; }
+        .mode-btn { background: #cdb4db; color: white; box-shadow: 0 5px 0 #b392ac; font-size: 0.7rem; }
+
+        /* History Panel */
+        .history-panel { 
+            width: 180px; 
+            background: #ffffff; 
+            padding: 15px; 
+            margin-left: 20px; 
+            border-radius: 10px;
+            border: 2px solid #faedcd;
+            box-shadow: 5px 5px 0 #faedcd;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px dotted #ffb4a2; padding-bottom: 8px; margin-bottom: 10px;
+        }
+
+        .btn-clr {
+            background: #ffcdb2; border: none; color: white; cursor: pointer;
+            font-size: 0.6rem; padding: 4px 8px; border-radius: 8px; box-shadow: 0 2px 0 #ffb4a2;
+        }
+
+        .history-list { 
+            font-size: 0.8rem; 
+            list-style: none; 
+            max-height: 280px; 
+            overflow-y: auto; 
+            color: #6d6875;
+            scrollbar-width: thin;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .error-shake { animation: shake 0.3s ease-in-out; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-container">
+    <div class="calculator">
+        <div class="display-container" id="screen">
+            <div id="prev-op"></div>
+            <input type="text" id="display" placeholder="0" readonly>
+        </div>
+
+        <div class="main-layout">
+            <div class="scientific-panel">
+                <button class="operator" onclick="appendSci('Math.sin')">sin</button>
+                <button class="operator" onclick="appendSci('Math.cos')">cos</button>
+                <button class="operator" onclick="appendSci('Math.tan')">tan</button>
+                <button class="operator" onclick="appendSci('Math.sqrt')">√</button>
+                <button class="operator" onclick="appendSci('Math.log')">ln</button>
+                <button class="operator" onclick="append('**')">^</button>
+                <button class="operator" onclick="append('Math.PI')">π</button>
+                <button class="operator" onclick="append('Math.E')">e</button>
+            </div>
+
+            <div class="buttons">
+                <button class="mode-btn" onclick="toggleSci()">switch</button>
+                <button class="operator" onclick="handleParenthesis()">( )</button>
+                <button class="operator" onclick="append('%')">%</button>
+                <button class="clear" onclick="clearAll()">AC</button>
+                
+                <button onclick="append('7')">7</button>
+                <button onclick="append('8')">8</button>
+                <button onclick="append('9')">9</button>
+                <button class="operator" onclick="append('/')">÷</button>
+                
+                <button onclick="append('4')">4</button>
+                <button onclick="append('5')">5</button>
+                <button onclick="append('6')">6</button>
+                <button class="operator" onclick="append('*')">×</button>
+                
+                <button onclick="append('1')">1</button>
+                <button onclick="append('2')">2</button>
+                <button onclick="append('3')">3</button>
+                <button class="operator" onclick="append('-')">−</button>
+                
+                <button onclick="append('0')">0</button>
+                <button onclick="append('.')">.</button>
+                <button class="operator" onclick="deleteLast()">⌫</button>
+                <button class="operator" onclick="append('+')">+</button>
+                
+                <button class="equals" onclick="calculate()" style="grid-column: span 4;">=</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="history-panel">
+        <div class="history-header">
+            <strong style="color: #ffb4a2; font-size: 0.8rem;">History</strong>
+            <button class="btn-clr" onclick="hapusHistory()">Clear</button>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+    </div>
+</div>
+
+<script>
+    const display = document.getElementById('display');
+    const container = document.getElementById('main-container');
+    const historyList = document.getElementById('history-list');
+    const screen = document.getElementById('screen');
+
+    function toggleSci() { 
+        container.classList.toggle('scientific-mode'); 
+    }
+
+    function append(val) { 
+        display.value += val; 
+    }
+
+    function appendSci(func) { 
+        display.value += func + "("; 
+    }
+
+    function clearAll() { 
+        display.value = ''; 
+        document.getElementById('prev-op').innerText = ''; 
+    }
+
+    function deleteLast() { 
+        display.value = display.value.slice(0, -1); 
+    }
+
+    function hapusHistory() { 
+        historyList.innerHTML = ''; 
+    }
+
+    function handleParenthesis() {
+        let exp = display.value;
+        let openBrackets = (exp.match(/\(/g) || []).length;
+        let closeBrackets = (exp.match(/\)/g) || []).length;
+        
+        if (exp === "" || "+-*/(".includes(exp.slice(-1))) {
+            display.value += "(";
+        } else if (openBrackets > closeBrackets) {
+            display.value += ")";
+        } else {
+            display.value += "(";
+        }
+    }
+
+    function calculate() {
+        let expression = display.value;
+        if (!expression) return;
+
+        try {
+            // Evaluasi matematika aman sederhana
+            let result = eval(expression);
+            
+            // Format hasil agar tidak terlalu panjang
+            if (!Number.isInteger(result)) {
+                result = parseFloat(result.toFixed(4));
+            }
+
+            tambahKeHistory(expression + " = " + result);
+            document.getElementById('prev-op').innerText = expression;
+            display.value = result;
+
+            // Animasi sukses kecil pada layar
+            screen.style.backgroundColor = "#d4edda";
+            setTimeout(() => screen.style.backgroundColor = "#e9edc9", 300);
+
+        } catch (error) {
+            screen.classList.add('error-shake');
+            display.value = "Error!";
+            setTimeout(() => {
+                screen.classList.remove('error-shake');
+                display.value = "";
+            }, 800);
+        }
+    }
+
+    function tambahKeHistory(text) {
+        const li = document.createElement('li');
+        li.style.padding = "5px 0";
+        li.style.borderBottom = "1px dashed #ffe5d9";
+        li.style.animation = "fadeIn 0.3s ease";
+        li.innerText = text;
+        historyList.prepend(li);
+    }
+</script>
+
+</body>
+</html>
